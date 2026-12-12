@@ -1,5 +1,4 @@
 <Solution>
-  <Project Path="BirdApiIhttpClientFactory/BirdApiIhttpClientFactory.csproj" Id="126bdb4f-b648-42f2-903f-f552329d686a" />
   <Project Path="Book.Api/Book.Api.csproj" />
   <Project Path="Book.DataAccess/Book.DataAccess.csproj" />
   <Project Path="Book.Domain/Book.Domain.csproj" />
