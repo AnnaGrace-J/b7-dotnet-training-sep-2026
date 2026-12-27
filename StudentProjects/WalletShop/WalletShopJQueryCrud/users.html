@@ -45,9 +45,7 @@
     <nav class="bg-cream border-b border-leather-200 sticky top-0 z-50 shadow-sm">
         <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
             <a href="index.html" class="flex items-center gap-3">
-                <svg class="w-8 h-8 text-leather-600" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M20 7H4a2 2 0 00-2 2v9a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2zm0 11H4V9h16v9zM2 7h20V5a2 2 0 00-2-2H4a2 2 0 00-2 2v2z"/>
-                </svg>
+                <img src="logo.jpg" alt="WalletShop Logo" class="w-10 h-10 object-contain rounded-sm">
                 <div>
                     <div class="text-leather-700 font-serif font-bold text-xl leading-none tracking-wide">WALLET</div>
                     <div class="text-gold text-xs tracking-[0.3em] uppercase">— Shop —</div>
@@ -131,12 +129,12 @@
                 <table class="w-full text-sm">
                     <thead>
                         <tr>
-                            <th class="text-left text-white text-xs uppercase tracking-widest px-4 py-3 font-semibold">Actions</th>
                             <th class="text-left text-white text-xs uppercase tracking-widest px-4 py-3 font-semibold">No.</th>
                             <th class="text-left text-white text-xs uppercase tracking-widest px-4 py-3 font-semibold">Code</th>
                             <th class="text-left text-white text-xs uppercase tracking-widest px-4 py-3 font-semibold">Full Name</th>
                             <th class="text-left text-white text-xs uppercase tracking-widest px-4 py-3 font-semibold">Mobile</th>
                             <th class="text-left text-white text-xs uppercase tracking-widest px-4 py-3 font-semibold">Email</th>
+                            <th class="text-left text-white text-xs uppercase tracking-widest px-4 py-3 font-semibold">Actions</th>
                         </tr>
                     </thead>
                     <tbody id="tbUsers" class="divide-y divide-leather-100"></tbody>
@@ -189,7 +187,11 @@
 
         function createUser(user) {
             let users = getFromStorage(TableNames.users);
-            user.userCode = makeCode(CodePrefixes.user, users.length + 1);
+            const maxNo = users.reduce((max, u) => {
+                const n = parseInt(u.userCode.replace(CodePrefixes.user, '')) || 0;
+                return n > max ? n : max;
+            }, 0);
+            user.userCode = makeCode(CodePrefixes.user, maxNo + 1);
             users.push(user);
             saveToStorage(TableNames.users, users);
         }
@@ -211,10 +213,13 @@
                 $('#emptyState').hide();
                 for (let i = 0; i < users.length; i++) {
                     const u = users[i];
-                    // avatar initials
-                    const initials = u.fullName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
                     let trRow = `
                         <tr class="transition-colors">
+                            <td class="px-4 py-3 text-leather-500 text-xs">${i + 1}</td>
+                            <td class="px-4 py-3 font-mono text-xs text-leather-500">${u.userCode}</td>
+                            <td class="px-4 py-3 font-semibold text-leather-800">${u.fullName}</td>
+                            <td class="px-4 py-3 text-leather-600">${u.mobile}</td>
+                            <td class="px-4 py-3 text-leather-600">${u.email}</td>
                             <td class="px-4 py-3 whitespace-nowrap">
                                 <button type="button" onclick="editUser(${i})"
                                     class="bg-gold hover:bg-yellow-500 text-white text-xs px-3 py-1.5 font-semibold uppercase tracking-wide mr-1 transition-colors">
@@ -225,16 +230,6 @@
                                     Delete
                                 </button>
                             </td>
-                            <td class="px-4 py-3 text-leather-500 text-xs">${i + 1}</td>
-                            <td class="px-4 py-3 font-mono text-xs text-leather-500">${u.userCode}</td>
-                            <td class="px-4 py-3">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-8 h-8 rounded-full bg-leather-200 text-leather-700 flex items-center justify-center text-xs font-bold flex-shrink-0">${initials}</div>
-                                    <span class="font-semibold text-leather-800">${u.fullName}</span>
-                                </div>
-                            </td>
-                            <td class="px-4 py-3 text-leather-600">${u.mobile}</td>
-                            <td class="px-4 py-3 text-leather-600">${u.email}</td>
                         </tr>`;
                     $('#tbUsers').append(trRow);
                 }
