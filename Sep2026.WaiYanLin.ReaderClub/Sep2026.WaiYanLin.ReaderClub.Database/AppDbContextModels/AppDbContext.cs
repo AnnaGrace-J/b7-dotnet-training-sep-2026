@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Sep2026.ReaderClub.Database.AppDbContextModels;
 
+
 public partial class AppDbContext : DbContext
 {
     public AppDbContext()
@@ -14,6 +15,7 @@ public partial class AppDbContext : DbContext
         : base(options)
     {
     }
+
 
     public virtual DbSet<Book> Books { get; set; }
 

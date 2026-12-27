@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Sep2026.ReaderClub.Database.AppDbContextModels;
 using Sep2026.ReaderClub.WebApi.Models;
 
+
 namespace Sep2026.ReaderClub.WebApi.Controllers
 {
     [Route("api/[controller]")]
@@ -66,7 +67,7 @@ namespace Sep2026.ReaderClub.WebApi.Controllers
             var item = _db.Reviewers.FirstOrDefault(x => x.ReviewerId == id);
             if (item is null)
             {
-                return NotFound();
+                return 0;
             }
 
             if (!string.IsNullOrEmpty(requestModel.ReviewerName))
