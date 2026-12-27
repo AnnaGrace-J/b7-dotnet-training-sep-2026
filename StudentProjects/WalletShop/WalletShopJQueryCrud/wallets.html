@@ -176,6 +176,10 @@
     <script src="js/jquery-4.1.0.min.js"></script>
     <script src="js/common.js"></script>
     <script>
+        // wallets.html — inventory management page.
+        // Supports create, read, update, and delete for wallet records.
+        // editIndex tracks which row is being edited (null = create mode).
+
         let editIndex = null;
 
         appendGenderOptions('#gender');
@@ -204,11 +208,7 @@
 
         function createWallet(wallet) {
             let wallets = getFromStorage(TableNames.wallets);
-            const maxNo = wallets.reduce((max, w) => {
-                const n = parseInt(w.productCode.replace(CodePrefixes.wallet, '')) || 0;
-                return n > max ? n : max;
-            }, 0);
-            wallet.productCode = makeCode(CodePrefixes.wallet, maxNo + 1);
+            wallet.productCode = nextCode(wallets, 'wallet', w => w.productCode);
             wallets.push(wallet);
             saveToStorage(TableNames.wallets, wallets);
         }
@@ -221,45 +221,46 @@
         }
 
         function loadData() {
-            let wallets = getFromStorage(TableNames.wallets);
+            const wallets = getFromStorage(TableNames.wallets);
             $('#tbWallets').html('');
 
             if (wallets.length === 0) {
                 $('#emptyState').show();
             } else {
                 $('#emptyState').hide();
-                for (let i = 0; i < wallets.length; i++) {
-                    const w = wallets[i];
-                    const stockBadge = w.stockQuantity < 5
-                        ? `<span class="inline-block bg-red-100 text-red-700 text-xs px-2 py-0.5 font-semibold">${w.stockQuantity}</span>`
-                        : `<span class="text-leather-700">${w.stockQuantity}</span>`;
-
-                    let trRow = `
-                        <tr class="transition-colors">
-                            <td class="px-4 py-3 text-leather-500 text-xs">${i + 1}</td>
-                            <td class="px-4 py-3 font-mono text-xs text-leather-500">${w.productCode}</td>
-                            <td class="px-4 py-3 font-semibold text-leather-800">${w.name}</td>
-                            <td class="px-4 py-3 text-leather-600">${w.brand}</td>
-                            <td class="px-4 py-3">
-                                <span class="inline-block bg-leather-100 text-leather-700 text-xs px-2 py-0.5 font-semibold uppercase tracking-wide">${Genders[w.gender]}</span>
-                            </td>
-                            <td class="px-4 py-3 text-leather-600">${w.color}</td>
-                            <td class="px-4 py-3 font-semibold text-leather-700">$${Number(w.price).toFixed(2)}</td>
-                            <td class="px-4 py-3">${stockBadge}</td>
-                            <td class="px-4 py-3 whitespace-nowrap">
-                                <button type="button" onclick="editWallet(${i})"
-                                    class="bg-gold hover:bg-yellow-500 text-white text-xs px-3 py-1.5 font-semibold uppercase tracking-wide mr-1 transition-colors">
-                                    Edit
-                                </button>
-                                <button type="button" onclick="deleteWallet(${i})"
-                                    class="bg-leather-700 hover:bg-leather-600 text-white text-xs px-3 py-1.5 font-semibold uppercase tracking-wide transition-colors">
-                                    Delete
-                                </button>
-                            </td>
-                        </tr>`;
-                    $('#tbWallets').append(trRow);
-                }
+                wallets.forEach((w, i) => $('#tbWallets').append(buildWalletRow(w, i)));
             }
+        }
+
+        // Build the HTML string for one wallet table row.
+        function buildWalletRow(w, i) {
+            const stockBadge = w.stockQuantity < LowStockThreshold
+                ? `<span class="inline-block bg-red-100 text-red-700 text-xs px-2 py-0.5 font-semibold">${w.stockQuantity}</span>`
+                : `<span class="text-leather-700">${w.stockQuantity}</span>`;
+
+            return `
+                <tr class="transition-colors">
+                    <td class="px-4 py-3 text-leather-500 text-xs">${i + 1}</td>
+                    <td class="px-4 py-3 font-mono text-xs text-leather-500">${w.productCode}</td>
+                    <td class="px-4 py-3 font-semibold text-leather-800">${w.name}</td>
+                    <td class="px-4 py-3 text-leather-600">${w.brand}</td>
+                    <td class="px-4 py-3">
+                        <span class="inline-block bg-leather-100 text-leather-700 text-xs px-2 py-0.5 font-semibold uppercase tracking-wide">${Genders[w.gender]}</span>
+                    </td>
+                    <td class="px-4 py-3 text-leather-600">${w.color}</td>
+                    <td class="px-4 py-3 font-semibold text-leather-700">$${Number(w.price).toFixed(2)}</td>
+                    <td class="px-4 py-3">${stockBadge}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">
+                        <button type="button" onclick="editWallet(${i})"
+                            class="bg-gold hover:bg-yellow-500 text-white text-xs px-3 py-1.5 font-semibold uppercase tracking-wide mr-1 transition-colors">
+                            Edit
+                        </button>
+                        <button type="button" onclick="deleteWallet(${i})"
+                            class="bg-leather-700 hover:bg-leather-600 text-white text-xs px-3 py-1.5 font-semibold uppercase tracking-wide transition-colors">
+                            Delete
+                        </button>
+                    </td>
+                </tr>`;
         }
 
         function editWallet(index) {

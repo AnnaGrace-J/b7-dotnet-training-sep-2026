@@ -168,41 +168,71 @@
     <script src="js/jquery-4.1.0.min.js"></script>
     <script src="js/common.js"></script>
     <script>
-        const _walletsKey = TableNames.wallets;
-        const _salesKey   = TableNames.sales;
+        // sell.html — point-of-sale page.
+        // Looks up a wallet by name or code, checks stock,
+        // deducts the sold quantity, and records the sale.
 
         appendUserOptions('#userId');
 
         $('#btnSell').click(function () {
-            const _nameOrCode = $('#nameOrCode').val().trim();
-            const _qty        = parseInt($('#qty').val());
-            const _userCode   = $('#userId').val();
+            const input = readSellForm();
+            const error = validateSellInput(input);
+            if (error) { showMessage(error, false); return; }
 
-            if (!_nameOrCode) { showMessage('Please enter a wallet name or code.', false); return; }
-            if (!_qty || _qty < 1) { showMessage('Please enter a valid quantity.', false); return; }
+            const result = processSale(input);
+            if (!result.success) { showMessage(result.error, false); return; }
 
-            let wallets     = getFromStorage(_walletsKey);
-            const walletIdx = findWalletIndex(wallets, _nameOrCode);
+            resetSellForm();
+            showMessage(`Sale complete! ${input.qty} × ${result.walletName} — $${result.total}`, true);
+        });
 
-            if (walletIdx === -1) { showMessage('Wallet not found. Check the name or code.', false); return; }
+        // Collect form inputs into a plain object.
+        function readSellForm() {
+            return {
+                nameOrCode: $('#nameOrCode').val().trim(),
+                qty:        parseInt($('#qty').val()),
+                userCode:   $('#userId').val()
+            };
+        }
+
+        // Return an error string if the input is invalid, otherwise null.
+        function validateSellInput(input) {
+            if (!input.nameOrCode)      return 'Please enter a wallet name or code.';
+            if (!input.qty || input.qty < 1) return 'Please enter a valid quantity.';
+            return null;
+        }
+
+        // Look up the wallet, check stock, deduct, and save the sale.
+        // Returns { success, walletName, total } on success or { success, error } on failure.
+        function processSale(input) {
+            const wallets   = getFromStorage(TableNames.wallets);
+            const walletIdx = findWalletIndex(wallets, input.nameOrCode);
+
+            if (walletIdx === -1) return { success: false, error: 'Wallet not found. Check the name or code.' };
 
             const wallet = wallets[walletIdx];
-            if (wallet.stockQuantity < _qty) {
-                showMessage('Insufficient stock. Available: ' + wallet.stockQuantity, false);
-                return;
-            }
+            if (wallet.stockQuantity < input.qty)
+                return { success: false, error: 'Insufficient stock. Available: ' + wallet.stockQuantity };
 
-            deductStock(wallets, walletIdx, _qty);
-            saveSale(wallet, _qty, _userCode);
+            deductStock(wallets, walletIdx, input.qty);
+            saveSale(wallet, input.qty, input.userCode);
 
+            return {
+                success:    true,
+                walletName: wallet.name,
+                total:      (wallet.price * input.qty).toFixed(2)
+            };
+        }
+
+        // Clear all sell form fields back to their defaults.
+        function resetSellForm() {
             $('#nameOrCode').val('');
             $('#qty').val('1');
             $('#userId').val('');
+        }
 
-            const total = (wallet.price * _qty).toFixed(2);
-            showMessage(`Sale complete! ${_qty} × ${wallet.name} — $${total}`, true);
-        });
-
+        // Find a wallet by name or product code (case-insensitive).
+        // Returns the array index, or -1 when not found.
         function findWalletIndex(wallets, nameOrCode) {
             return wallets.findIndex(w =>
                 w.name.toLowerCase() === nameOrCode.toLowerCase() ||
@@ -210,13 +240,16 @@
             );
         }
 
+        // Subtract the sold qty from the wallet's stock and persist.
         function deductStock(wallets, index, qty) {
             wallets[index].stockQuantity -= qty;
-            saveToStorage(_walletsKey, wallets);
+            saveToStorage(TableNames.wallets, wallets);
         }
 
+        // Append a new sale record.
+        // saleId is 1-based and used only for the invoice display number.
         function saveSale(wallet, qty, userCode) {
-            let sales  = getFromStorage(_salesKey);
+            const sales  = getFromStorage(TableNames.sales);
             const saleId = sales.length + 1;
             sales.push({
                 saleId,
@@ -227,20 +260,17 @@
                 totalAmount: wallet.price * qty,
                 saleDate:    new Date().toISOString()
             });
-            saveToStorage(_salesKey, sales);
+            saveToStorage(TableNames.sales, sales);
         }
 
+        // Show a success (green) or error (red) feedback message below the form.
         function showMessage(text, success) {
-            const $w = $('#messageWrap');
-            const $m = $('#message');
-            $m.text(text);
-            $m.removeClass('bg-green-100 text-green-800 bg-red-100 text-red-800');
-            if (success) {
-                $m.addClass('bg-green-100 text-green-800');
-            } else {
-                $m.addClass('bg-red-100 text-red-800');
-            }
-            $w.removeClass('hidden');
+            const $wrap = $('#messageWrap');
+            const $msg  = $('#message');
+            $msg.text(text);
+            $msg.removeClass('bg-green-100 text-green-800 bg-red-100 text-red-800');
+            $msg.addClass(success ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800');
+            $wrap.removeClass('hidden');
         }
     </script>
 

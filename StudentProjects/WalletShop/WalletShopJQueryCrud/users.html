@@ -163,6 +163,10 @@
     <script src="js/jquery-4.1.0.min.js"></script>
     <script src="js/common.js"></script>
     <script>
+        // users.html — customer management page.
+        // Supports create, read, update, and delete for user records.
+        // editIndex tracks which row is being edited (null = create mode).
+
         let editIndex = null;
         loadData();
 
@@ -187,11 +191,7 @@
 
         function createUser(user) {
             let users = getFromStorage(TableNames.users);
-            const maxNo = users.reduce((max, u) => {
-                const n = parseInt(u.userCode.replace(CodePrefixes.user, '')) || 0;
-                return n > max ? n : max;
-            }, 0);
-            user.userCode = makeCode(CodePrefixes.user, maxNo + 1);
+            user.userCode = nextCode(users, 'user', u => u.userCode);
             users.push(user);
             saveToStorage(TableNames.users, users);
         }
@@ -204,36 +204,37 @@
         }
 
         function loadData() {
-            let users = getFromStorage(TableNames.users);
+            const users = getFromStorage(TableNames.users);
             $('#tbUsers').html('');
 
             if (users.length === 0) {
                 $('#emptyState').show();
             } else {
                 $('#emptyState').hide();
-                for (let i = 0; i < users.length; i++) {
-                    const u = users[i];
-                    let trRow = `
-                        <tr class="transition-colors">
-                            <td class="px-4 py-3 text-leather-500 text-xs">${i + 1}</td>
-                            <td class="px-4 py-3 font-mono text-xs text-leather-500">${u.userCode}</td>
-                            <td class="px-4 py-3 font-semibold text-leather-800">${u.fullName}</td>
-                            <td class="px-4 py-3 text-leather-600">${u.mobile}</td>
-                            <td class="px-4 py-3 text-leather-600">${u.email}</td>
-                            <td class="px-4 py-3 whitespace-nowrap">
-                                <button type="button" onclick="editUser(${i})"
-                                    class="bg-gold hover:bg-yellow-500 text-white text-xs px-3 py-1.5 font-semibold uppercase tracking-wide mr-1 transition-colors">
-                                    Edit
-                                </button>
-                                <button type="button" onclick="deleteUser(${i})"
-                                    class="bg-leather-700 hover:bg-leather-600 text-white text-xs px-3 py-1.5 font-semibold uppercase tracking-wide transition-colors">
-                                    Delete
-                                </button>
-                            </td>
-                        </tr>`;
-                    $('#tbUsers').append(trRow);
-                }
+                users.forEach((u, i) => $('#tbUsers').append(buildUserRow(u, i)));
             }
+        }
+
+        // Build the HTML string for one user table row.
+        function buildUserRow(u, i) {
+            return `
+                <tr class="transition-colors">
+                    <td class="px-4 py-3 text-leather-500 text-xs">${i + 1}</td>
+                    <td class="px-4 py-3 font-mono text-xs text-leather-500">${u.userCode}</td>
+                    <td class="px-4 py-3 font-semibold text-leather-800">${u.fullName}</td>
+                    <td class="px-4 py-3 text-leather-600">${u.mobile}</td>
+                    <td class="px-4 py-3 text-leather-600">${u.email}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">
+                        <button type="button" onclick="editUser(${i})"
+                            class="bg-gold hover:bg-yellow-500 text-white text-xs px-3 py-1.5 font-semibold uppercase tracking-wide mr-1 transition-colors">
+                            Edit
+                        </button>
+                        <button type="button" onclick="deleteUser(${i})"
+                            class="bg-leather-700 hover:bg-leather-600 text-white text-xs px-3 py-1.5 font-semibold uppercase tracking-wide transition-colors">
+                            Delete
+                        </button>
+                    </td>
+                </tr>`;
         }
 
         function editUser(index) {
