@@ -15,6 +15,11 @@ public static class LoyaltyServiceCollectionExtensions
             var opt = configuration.GetSection(ThirdPartyApiOptions.SectionName).Get<ThirdPartyApiOptions>()
                       ?? new ThirdPartyApiOptions();
 
+            if (string.IsNullOrWhiteSpace(opt.ApiKey))
+            {
+                throw new InvalidOperationException("Set ThirdPartyApi__ApiKey before using the loyalty API.");
+            }
+
             // trailing slash so relative paths like "events/process" resolve under /api/v1/
             client.BaseAddress = new Uri(opt.ApiBaseUrl.TrimEnd('/') + "/");
             client.DefaultRequestHeaders.Add("x-system-id", opt.SystemId);
