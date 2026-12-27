@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Sep2026.ReaderClub.Database.AppDbContextModels;
 using Sep2026.ReaderClub.WebApi.Models;
@@ -67,7 +67,7 @@ namespace Sep2026.ReaderClub.WebApi.Controllers
             var item = _db.Reviewers.FirstOrDefault(x => x.ReviewerId == id);
             if (item is null)
             {
-                return 0;
+                return NotFound();
             }
 
             if (!string.IsNullOrEmpty(requestModel.ReviewerName))
